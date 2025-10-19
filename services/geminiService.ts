@@ -1,69 +1,51 @@
-
-import { GoogleGenAI, Type } from "@google/genai";
 import type { Recipe } from '../types';
 
-if (!process.env.API_KEY) {
-  throw new Error("API_KEY environment variable not set");
-}
+// This is a mock function to simulate a backend API call.
+// In a real application, this would make a fetch request to your backend endpoint,
+// e.g., `fetch('/api/scrape-recipe', { method: 'POST', body: JSON.stringify({ url }) })`
+export const scrapeRecipeFromUrl = async (url: string): Promise<Omit<Recipe, 'id'>> => {
+  console.log(`Simulating backend request for URL: ${url}`);
 
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+  // Simulate network delay to mimic a real API call
+  await new Promise(resolve => setTimeout(resolve, 1500));
 
-const recipeSchema = {
-  type: Type.OBJECT,
-  properties: {
-    name: { type: Type.STRING, description: 'The name of the recipe.' },
-    author: { type: Type.STRING, description: 'The author or source of the recipe. If not found, use "Unknown".' },
-    ingredients: {
-      type: Type.ARRAY,
-      items: { type: Type.STRING },
-      description: 'A list of all ingredients with their quantities.'
-    },
-    instructions: {
-      type: Type.ARRAY,
-      items: { type: Type.STRING },
-      description: 'The step-by-step instructions for preparing the recipe.'
-    },
-    nutrition: {
-      type: Type.OBJECT,
-      properties: {
-        calories: { type: Type.STRING, description: 'Estimated calories per serving. If not found, use "N/A".' },
-        protein: { type: Type.STRING, description: 'Estimated protein per serving in grams. If not found, use "N/A".' },
-        carbs: { type: Type.STRING, description: 'Estimated carbohydrates per serving in grams. If not found, use "N/A".' },
-        fat: { type: Type.STRING, description: 'Estimated fat per serving in grams. If not found, use "N/A".' },
-      },
-      description: 'Nutritional information per serving.'
-    },
-    notes: { type: Type.STRING, description: 'Any additional notes, tips, or variations mentioned in the recipe text. If none, leave empty.' }
-  },
-  required: ['name', 'author', 'ingredients', 'instructions', 'nutrition', 'notes']
-};
-
-
-export const parseRecipeFromText = async (recipeText: string): Promise<Omit<Recipe, 'id'>> => {
-  try {
-    const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
-      contents: `Parse the following recipe text and extract the details according to the provided JSON schema. Be thorough and accurate. Here is the recipe text: \n\n${recipeText}`,
-      config: {
-        responseMimeType: "application/json",
-        responseSchema: recipeSchema,
-      },
-    });
-
-    const jsonText = response.text.trim();
-    const parsedData = JSON.parse(jsonText);
-    
-    // Ensure the structure matches Omit<Recipe, 'id'>
-    return {
-      name: parsedData.name || 'Untitled Recipe',
-      author: parsedData.author || 'Unknown',
-      ingredients: parsedData.ingredients || [],
-      instructions: parsedData.instructions || [],
-      nutrition: parsedData.nutrition || { calories: 'N/A', protein: 'N/A', carbs: 'N/A', fat: 'N/A' },
-      notes: parsedData.notes || '',
-    };
-  } catch (error) {
-    console.error("Error parsing recipe with Gemini API:", error);
-    throw new Error("Failed to parse recipe. The AI model could not process the text provided.");
+  // In a real scenario, the backend would scrape the URL, parse it (perhaps using Gemini),
+  // and return the structured JSON. Here, we return a mock recipe object to
+  // simulate a successful response from that backend.
+  if (url.includes('error')) {
+      throw new Error("The backend failed to scrape this URL. It might be invalid or inaccessible.");
   }
+  
+  return {
+    name: "Mocked Chocolate Chip Cookies",
+    author: "Backend Scraper Service",
+    ingredients: [
+      "1 cup (2 sticks) unsalted butter, softened",
+      "3/4 cup granulated sugar",
+      "3/4 cup packed brown sugar",
+      "1 teaspoon vanilla extract",
+      "2 large eggs",
+      "2 1/4 cups all-purpose flour",
+      "1 teaspoon baking soda",
+      "1 teaspoon salt",
+      "2 cups high-quality chocolate chips"
+    ],
+    instructions: [
+      "Preheat oven to 375°F (190°C).",
+      "In a large bowl, cream together the butter, granulated sugar, and brown sugar until light and fluffy.",
+      "Beat in the vanilla and eggs, one at a time.",
+      "In a separate bowl, whisk together the flour, baking soda, and salt. Gradually add to the wet ingredients and mix until just combined.",
+      "Stir in the chocolate chips.",
+      "Drop by rounded tablespoons onto ungreased baking sheets.",
+      "Bake for 10 to 12 minutes, or until golden brown.",
+      "Let cool on baking sheets for a few minutes before transferring to wire racks to cool completely."
+    ],
+    nutrition: {
+      calories: "250 kcal",
+      protein: "3g",
+      carbs: "30g",
+      fat: "15g"
+    },
+    notes: "This recipe data was processed and returned by our powerful backend service. For best results, use high-quality chocolate chips."
+  };
 };

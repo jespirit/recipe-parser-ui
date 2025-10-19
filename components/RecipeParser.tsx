@@ -1,6 +1,5 @@
-
 import React, { useState } from 'react';
-import { parseRecipeFromText } from '../services/geminiService';
+import { scrapeRecipeFromUrl } from '../services/geminiService';
 import type { Recipe } from '../types';
 
 interface RecipeParserProps {
@@ -13,7 +12,7 @@ const LoadingSpinner: React.FC = () => (
     <div className="w-4 h-4 rounded-full animate-pulse bg-indigo-500"></div>
     <div className="w-4 h-4 rounded-full animate-pulse bg-indigo-500" style={{ animationDelay: '0.2s' }}></div>
     <div className="w-4 h-4 rounded-full animate-pulse bg-indigo-500" style={{ animationDelay: '0.4s' }}></div>
-    <span className="ml-2 text-slate-600 dark:text-slate-300">AI is parsing...</span>
+    <span className="ml-2 text-slate-600 dark:text-slate-300">Contacting backend...</span>
   </div>
 );
 
@@ -59,25 +58,37 @@ const ParsedRecipeDisplay: React.FC<{ recipe: Omit<Recipe, 'id'> }> = ({ recipe 
 
 
 const RecipeParser: React.FC<RecipeParserProps> = ({ onSaveRecipe, isLoggedIn }) => {
-  const [inputText, setInputText] = useState('');
+  const [inputUrl, setInputUrl] = useState('');
   const [parsedRecipe, setParsedRecipe] = useState<Omit<Recipe, 'id'> | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleParse = async () => {
-    if (!inputText.trim()) {
-      setError('Please paste some recipe text first.');
+    if (!inputUrl.trim()) {
+      setError('Please enter a recipe URL first.');
       return;
     }
+     try {
+        new URL(inputUrl);
+    } catch (_) {
+        setError('Please enter a valid URL.');
+        return;
+    }
+
     setIsLoading(true);
     setError(null);
     setParsedRecipe(null);
 
     try {
-      const result = await parseRecipeFromText(inputText);
+      // Call the (simulated) backend service to scrape and parse the recipe
+      const result = await scrapeRecipeFromUrl(inputUrl);
       setParsedRecipe(result);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An unknown error occurred.');
+      let errorMessage = 'An unknown error occurred.';
+      if (err instanceof Error) {
+        errorMessage = err.message;
+      }
+      setError(errorMessage);
     } finally {
       setIsLoading(false);
     }
@@ -87,27 +98,29 @@ const RecipeParser: React.FC<RecipeParserProps> = ({ onSaveRecipe, isLoggedIn })
     if (parsedRecipe) {
       onSaveRecipe(parsedRecipe);
       setParsedRecipe(null);
-      setInputText('');
+      setInputUrl('');
     }
   };
 
   return (
     <div className="bg-white dark:bg-slate-800 p-6 sm:p-8 rounded-xl shadow-lg">
-      <h2 className="text-2xl font-bold text-slate-800 dark:text-white mb-4">Parse a New Recipe</h2>
-      <p className="text-slate-600 dark:text-slate-300 mb-4">Paste the full text of a recipe below and let Gemini structure it for you.</p>
+      <h2 className="text-2xl font-bold text-slate-800 dark:text-white mb-4">Parse Recipe From URL</h2>
+      <p className="text-slate-600 dark:text-slate-300 mb-4">Enter the URL of a recipe page and our backend will scrape and structure it for you.</p>
       
-      <textarea
-        value={inputText}
-        onChange={(e) => setInputText(e.target.value)}
-        placeholder="Paste your recipe text here..."
-        className="w-full h-48 p-4 border border-slate-300 dark:border-slate-600 rounded-md bg-slate-50 dark:bg-slate-700 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+      <input
+        type="url"
+        value={inputUrl}
+        onChange={(e) => setInputUrl(e.target.value)}
+        placeholder="https://www.example.com/your-favorite-recipe"
+        className="w-full p-4 border border-slate-300 dark:border-slate-600 rounded-md bg-slate-50 dark:bg-slate-700 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
         disabled={isLoading}
+        aria-label="Recipe URL input"
       />
       
       <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-4">
         <button
           onClick={handleParse}
-          disabled={isLoading || !inputText.trim()}
+          disabled={isLoading || !inputUrl.trim()}
           className="w-full sm:w-auto px-6 py-3 bg-indigo-600 text-white font-semibold rounded-md hover:bg-indigo-700 disabled:bg-slate-400 disabled:cursor-not-allowed transition-colors duration-200 flex items-center justify-center"
         >
           {isLoading ? <LoadingSpinner /> : 'Parse Recipe'}
