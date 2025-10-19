@@ -1,0 +1,5 @@
+{
+  "name": "Gemini Recipe Parser",
+  "description": "An application that uses AI to parse recipe text pasted by a user, extracts structured data like ingredients and instructions, and allows saving the recipes to local browser storage.",
+  "requestFramePermissions": []
+}
