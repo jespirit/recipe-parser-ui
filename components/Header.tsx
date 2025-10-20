@@ -1,5 +1,6 @@
 
 import React from 'react';
+import { Link } from 'react-router-dom';
 
 interface HeaderProps {
   isLoggedIn: boolean;
@@ -17,16 +18,12 @@ const Header: React.FC<HeaderProps> = ({ isLoggedIn, onLoginToggle }) => {
             </svg>
             <h1 className="ml-3 text-2xl font-bold text-slate-800 dark:text-white">Gemini Recipe Parser</h1>
           </div>
-          <button
-            onClick={onLoginToggle}
-            className={`px-4 py-2 rounded-md font-semibold text-white transition-colors duration-200 ${
-              isLoggedIn
-                ? 'bg-red-500 hover:bg-red-600'
-                : 'bg-green-500 hover:bg-green-600'
-            }`}
+          <Link
+            to="/login"
+            className={`px-4 py-2 rounded-md font-semibold text-white transition-colors duration-200 bg-green-500 hover:bg-green-600`}
           >
-            {isLoggedIn ? 'Log Out' : 'Log In'}
-          </button>
+            Log In
+          </Link>
         </div>
       </div>
     </header>

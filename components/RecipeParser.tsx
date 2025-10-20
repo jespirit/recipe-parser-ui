@@ -121,7 +121,7 @@ const RecipeParser: React.FC<RecipeParserProps> = ({ onSaveRecipe, isLoggedIn })
         <button
           onClick={handleParse}
           disabled={isLoading || !inputUrl.trim()}
-          className="w-full sm:w-auto px-6 py-3 bg-indigo-600 text-white font-semibold rounded-md hover:bg-indigo-700 disabled:bg-slate-400 disabled:cursor-not-allowed transition-colors duration-200 flex items-center justify-center"
+          className="w-full sm:w-auto px-6 py-3 bg-indigo-600 text-white font-semibold rounded-md hover:bg-indigo-700 disabled:bg-slate-400 disabled:cursor-not-allowed transition-colors duration-200 flex items-center justify-center cursor-pointer"
         >
           {isLoading ? <LoadingSpinner /> : 'Parse Recipe'}
         </button>
