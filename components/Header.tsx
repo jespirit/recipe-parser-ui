@@ -1,13 +1,42 @@
 
-import React from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+
 
 interface HeaderProps {
   isLoggedIn: boolean;
-  onLoginToggle: () => void;
+  onLogout: () => void;
+  user?: {
+    name?: string;
+    firstName?: string;
+    lastName?: string;
+  } | null;
 }
 
-const Header: React.FC<HeaderProps> = ({ isLoggedIn, onLoginToggle }) => {
+const Header: React.FC<HeaderProps> = ({ isLoggedIn, onLogout, user }) => {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  // Close menu on outside click
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      // Node.contains() checks if the clicked element is a descendant of the node
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    }
+    if (menuOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    } else {
+      document.removeEventListener('mousedown', handleClickOutside);
+    }
+
+    // This is a cleanup function to remove the event listener when the component unmounts or menuOpen changes
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    }
+  }, [menuOpen]);
+
   return (
     <header className="bg-white dark:bg-slate-800 shadow-md">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
@@ -18,12 +47,42 @@ const Header: React.FC<HeaderProps> = ({ isLoggedIn, onLoginToggle }) => {
             </svg>
             <h1 className="ml-3 text-2xl font-bold text-slate-800 dark:text-white">Gemini Recipe Parser</h1>
           </div>
-          <Link
-            to="/login"
-            className={`px-4 py-2 rounded-md font-semibold text-white transition-colors duration-200 bg-green-500 hover:bg-green-600`}
-          >
-            Log In
-          </Link>
+          {isLoggedIn && user ? (
+            <div className="relative" ref={menuRef}>
+              <button
+                className="flex items-center space-x-2 px-4 py-2 rounded-md font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors duration-200 cursor-pointer"
+                onClick={() => setMenuOpen((open) => !open)}
+                aria-haspopup="true"
+                aria-expanded={menuOpen}
+              >
+                
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+              </button>
+              {menuOpen && (
+                <div className="absolute right-0 mt-2 w-40 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md shadow-lg z-50">
+                  <span>{user.name?.trim()}</span>
+                  <button
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onLogout();
+                    }}
+                    className="block w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-md"
+                  >
+                    Sign Out
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <Link
+              to="/login"
+              className={`px-4 py-2 rounded-md font-semibold text-white transition-colors duration-200 bg-green-500 hover:bg-green-600 cursor-pointer`}
+            >
+              Log In
+            </Link>
+          )}
         </div>
       </div>
     </header>
