@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { scrapeRecipeFromUrl } from '../services/geminiService';
 import type { Recipe } from '../types';
+import { scrapeRecipe } from '@/services/recipeScraperService';
 
 interface RecipeParserProps {
   onSaveRecipe: (recipe: Omit<Recipe, 'id'>) => void;
@@ -81,7 +82,7 @@ const RecipeParser: React.FC<RecipeParserProps> = ({ onSaveRecipe, isLoggedIn })
 
     try {
       // Call the (simulated) backend service to scrape and parse the recipe
-      const result = await scrapeRecipeFromUrl(inputUrl);
+      const result = await scrapeRecipe(inputUrl);
       setParsedRecipe(result);
     } catch (err) {
       let errorMessage = 'An unknown error occurred.';
