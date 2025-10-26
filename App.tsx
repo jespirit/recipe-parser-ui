@@ -5,6 +5,7 @@ import AuthCallbackPage from './pages/AuthCallbackPage';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import LoginErrorPage from './pages/LoginErrorPage';
+import AuthVerifyPage from './pages/AuthVerifyPage';
 
 function App() {
   return (
@@ -34,6 +35,9 @@ function App() {
           Optional: A route to handle login errors
         */}
         <Route path="/login-error" element={<LoginErrorPage />} />
+
+        {/* Add the new route for the verification step */}
+        <Route path="/auth/verify" element={<AuthVerifyPage />} />
 
       </Routes>
     </div>

@@ -3,6 +3,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import { BrowserRouter } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -13,7 +14,10 @@ const root = ReactDOM.createRoot(rootElement);
 root.render(
   <React.StrictMode>
     <BrowserRouter>
-    <App />
+      {/* 2. Wrap the App component with AuthProvider */}
+      <AuthProvider>
+          <App />
+      </AuthProvider>
     </BrowserRouter>
   </React.StrictMode>
 );

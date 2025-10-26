@@ -6,7 +6,8 @@ import RecipeDetailModal from '../components/RecipeDetailModal';
 import useLocalStorage from '../hooks/useLocalStorage';
 import type { Recipe } from '../types';
 import recipeApi from '@/services/recipeApi';
-import { logout } from '../services/authService'; // Import the new service function
+import { logout as apiLogout } from '../services/authService'; // Import the new service function
+import { useAuth } from '@/context/AuthContext';
 
 function parseJwt(token: string) {
   try {
@@ -27,51 +28,24 @@ function parseJwt(token: string) {
 }
 
 function HomePage() {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [user, setUser] = useState<{ name?: string; firstName?: string; lastName?: string } | null>(null);
+  // const [isLoggedIn, setIsLoggedIn] = useState(false);
+  // const [user, setUser] = useState<{ name?: string; firstName?: string; lastName?: string } | null>(null);
   const [recipes, setRecipes] = useLocalStorage<Recipe[]>('recipes', []);
   const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null);
-
-  useEffect(() => {
-    const token = localStorage.getItem('authToken');
-    if (token) {
-      setIsLoggedIn(true);
-      const payload = parseJwt(token);
-      if (payload) {
-        // console.log(payload);
-        setUser({
-          name: payload.name
-        });
-      }
-    } else {
-      setIsLoggedIn(false);
-      setUser(null);
-    }
-  }, []);
-
-  const handleLoginToggle = () => {
-    if (isLoggedIn) {
-      // Sign out
-      localStorage.removeItem('authToken');
-      setIsLoggedIn(false);
-      setUser(null);
-    } else {
-      setIsLoggedIn(true);
-    }
-  };
+  // 2. Get the live login status from the context
+  const { logout, isLoggedIn, user } = useAuth();
 
   const handleLogout = async () => {
     // Call backend logout endpoint
     try {
-      await logout();
+      await apiLogout();
     } catch (e) {
       // Optionally handle error (e.g., network issues)
       console.error('handleLogout error:', e);
     }
     finally {
-      localStorage.removeItem('authToken');
-      setIsLoggedIn(false);
-      setUser(null);
+      logout();
+      // setUser(null);
     }
   };
 
