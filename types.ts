@@ -13,3 +13,8 @@ export interface Recipe {
   };
   notes: string;
 }
+
+export interface PaginatedResult<T> {
+  items: T[];
+  totalItems: number;
+}

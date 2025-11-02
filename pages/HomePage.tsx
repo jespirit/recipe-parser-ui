@@ -3,8 +3,9 @@ import Header from '../components/Header';
 import RecipeParser from '../components/RecipeParser';
 import RecipeList from '../components/RecipeList';
 import RecipeDetailModal from '../components/RecipeDetailModal';
+import Pagination from '../components/Pagination';
 import useLocalStorage from '../hooks/useLocalStorage';
-import type { Recipe } from '../types';
+import type { Recipe, PaginatedResult } from '../types';
 import recipeApi from '@/services/recipeApi';
 import { logout as apiLogout } from '../services/authService'; // Import the new service function
 import { useAuth } from '@/context/AuthContext';
@@ -30,10 +31,41 @@ function parseJwt(token: string) {
 function HomePage() {
   // const [isLoggedIn, setIsLoggedIn] = useState(false);
   // const [user, setUser] = useState<{ name?: string; firstName?: string; lastName?: string } | null>(null);
-  const [recipes, setRecipes] = useLocalStorage<Recipe[]>('recipes', []);
+  const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
+  const [isLoading, setIsLoading] = useState(false);
+  const pageSize = 10;
   // 2. Get the live login status from the context
   const { logout, isLoggedIn, user } = useAuth();
+
+  // Fetch recipes from backend when page changes or user logs in
+  useEffect(() => {
+    if (isLoggedIn) {
+      fetchRecipes(currentPage);
+    } else {
+      setRecipes([]);
+      setTotalItems(0);
+    }
+  }, [currentPage, isLoggedIn]);
+
+  const fetchRecipes = async (page: number) => {
+    setIsLoading(true);
+    try {
+      const response = await recipeApi.get<PaginatedResult<Recipe>>('/api/recipes', {
+        params: { page, pageSize }
+      });
+      setRecipes(response.data.items);
+      setTotalItems(response.data.totalItems);
+    } catch (error) {
+      console.error('Error fetching recipes:', error);
+      setRecipes([]);
+      setTotalItems(0);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleLogout = async () => {
     // Call backend logout endpoint
@@ -49,23 +81,40 @@ function HomePage() {
     }
   };
 
-  const handleSaveRecipe = (newRecipeData: Omit<Recipe, 'id'>) => {
+  const handleSaveRecipe = async (newRecipeData: Omit<Recipe, 'id'>) => {
     if (!isLoggedIn) {
         alert("Please log in to save recipes.");
         return;
     }
-    const newRecipe: Recipe = {
-      ...newRecipeData,
-      id: new Date().toISOString(),
-    };
-    setRecipes([newRecipe, ...recipes]);
-  };
-
-  const handleDeleteRecipe = (recipeId: string) => {
-    if(window.confirm("Are you sure you want to delete this recipe?")) {
-        setRecipes(recipes.filter(r => r.id !== recipeId));
+    try {
+      await recipeApi.post('/api/recipes', newRecipeData);
+      // Refresh the current page to show the new recipe
+      fetchRecipes(currentPage);
+    } catch (error) {
+      console.error('Error saving recipe:', error);
+      alert('Failed to save recipe. Please try again.');
     }
   };
+
+  const handleDeleteRecipe = async (recipeId: string) => {
+    if(window.confirm("Are you sure you want to delete this recipe?")) {
+      try {
+        await recipeApi.delete(`/api/recipes/${recipeId}`);
+        // Refresh the current page
+        fetchRecipes(currentPage);
+      } catch (error) {
+        console.error('Error deleting recipe:', error);
+        alert('Failed to delete recipe. Please try again.');
+      }
+    }
+  };
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+    // window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const totalPages = Math.ceil(totalItems / pageSize);
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200">
@@ -77,13 +126,27 @@ function HomePage() {
 
           <div className="space-y-4">
             <h2 className="text-3xl font-bold text-slate-800 dark:text-white border-b-2 border-indigo-200 dark:border-indigo-800 pb-2">
-              My Saved Recipes
+              My Saved Recipes {totalItems > 0 && `(${totalItems})`}
             </h2>
-            <RecipeList
-              recipes={recipes}
-              onSelectRecipe={setSelectedRecipe}
-              onDeleteRecipe={handleDeleteRecipe}
-            />
+            {isLoading ? (
+              <div className="text-center py-12">
+                <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+                <p className="mt-4 text-slate-600 dark:text-slate-400">Loading recipes...</p>
+              </div>
+            ) : (
+              <>
+                <RecipeList
+                  recipes={recipes}
+                  onSelectRecipe={setSelectedRecipe}
+                  onDeleteRecipe={handleDeleteRecipe}
+                />
+                <Pagination
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  onPageChange={handlePageChange}
+                />
+              </>
+            )}
           </div>
         </div>
       </main>
