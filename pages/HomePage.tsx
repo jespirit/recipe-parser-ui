@@ -4,6 +4,7 @@ import RecipeParser from '../components/RecipeParser';
 import RecipeList from '../components/RecipeList';
 import RecipeDetailModal from '../components/RecipeDetailModal';
 import Pagination from '../components/Pagination';
+import SearchBar from '../components/SearchBar';
 import useLocalStorage from '../hooks/useLocalStorage';
 import type { Recipe, PaginatedResult } from '../types';
 import recipeApi from '@/services/recipeApi';
@@ -36,25 +37,25 @@ function HomePage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const pageSize = 10;
   // 2. Get the live login status from the context
   const { logout, isLoggedIn, user } = useAuth();
 
-  // Fetch recipes from backend when page changes or user logs in
-  useEffect(() => {
-    if (isLoggedIn) {
-      fetchRecipes(currentPage);
-    } else {
-      setRecipes([]);
-      setTotalItems(0);
-    }
-  }, [currentPage, isLoggedIn]);
-
-  const fetchRecipes = async (page: number) => {
+  const fetchRecipes = async (page: number, search?: string) => {
     setIsLoading(true);
     try {
+      const params: { page: number; pageSize: number; search?: string } = {
+        page,
+        pageSize
+      };
+      
+      if (search && search.trim() !== '') {
+        params.search = search.trim();
+      }
+      
       const response = await recipeApi.get<PaginatedResult<Recipe>>('/api/recipes', {
-        params: { page, pageSize }
+        params
       });
       setRecipes(response.data.items);
       setTotalItems(response.data.totalItems);
@@ -66,6 +67,16 @@ function HomePage() {
       setIsLoading(false);
     }
   };
+
+  // Fetch recipes from backend when page changes or user logs in
+  useEffect(() => {
+    if (isLoggedIn) {
+      fetchRecipes(currentPage, searchQuery);
+    } else {
+      setRecipes([]);
+      setTotalItems(0);
+    }
+  }, [currentPage, isLoggedIn, searchQuery]);
 
   const handleLogout = async () => {
     // Call backend logout endpoint
@@ -89,7 +100,7 @@ function HomePage() {
     try {
       await recipeApi.post('/api/recipes', newRecipeData);
       // Refresh the current page to show the new recipe
-      fetchRecipes(currentPage);
+      fetchRecipes(currentPage, searchQuery);
     } catch (error) {
       console.error('Error saving recipe:', error);
       alert('Failed to save recipe. Please try again.');
@@ -101,12 +112,17 @@ function HomePage() {
       try {
         await recipeApi.delete(`/api/recipes/${recipeId}`);
         // Refresh the current page
-        fetchRecipes(currentPage);
+        fetchRecipes(currentPage, searchQuery);
       } catch (error) {
         console.error('Error deleting recipe:', error);
         alert('Failed to delete recipe. Please try again.');
       }
     }
+  };
+
+  const handleSearch = (query: string) => {
+    setSearchQuery(query);
+    setCurrentPage(1); // Reset to first page when searching
   };
 
   const handlePageChange = (page: number) => {
@@ -125,9 +141,27 @@ function HomePage() {
           <RecipeParser onSaveRecipe={handleSaveRecipe} isLoggedIn={isLoggedIn} />
 
           <div className="space-y-4">
-            <h2 className="text-3xl font-bold text-slate-800 dark:text-white border-b-2 border-indigo-200 dark:border-indigo-800 pb-2">
-              My Saved Recipes {totalItems > 0 && `(${totalItems})`}
-            </h2>
+            <div className="flex items-center justify-between gap-4 border-b-2 border-indigo-200 dark:border-indigo-800 pb-4">
+              <h2 className="text-3xl font-bold text-slate-800 dark:text-white">
+                My Saved Recipes {totalItems > 0 && `(${totalItems})`}
+              </h2>
+            </div>
+            
+            {/* Search Bar */}
+            {(
+              <div className="mb-6">
+                <SearchBar 
+                  onSearch={handleSearch} 
+                  placeholder="Search recipes by name or ingredients (e.g., 'chicken beans')..." 
+                />
+                {searchQuery && (
+                  <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+                    Searching for: <span className="font-medium text-indigo-600 dark:text-indigo-400">"{searchQuery}"</span>
+                  </p>
+                )}
+              </div>
+            )}
+            
             {isLoading ? (
               <div className="text-center py-12">
                 <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
@@ -137,6 +171,7 @@ function HomePage() {
               <>
                 <RecipeList
                   recipes={recipes}
+                  searchQuery={searchQuery}
                   onSelectRecipe={setSelectedRecipe}
                   onDeleteRecipe={handleDeleteRecipe}
                 />
