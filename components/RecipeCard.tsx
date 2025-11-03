@@ -12,7 +12,7 @@ const RecipeCard: React.FC<RecipeCardProps> = ({ recipe, onSelect, onDelete }) =
   return (
     <div className="relative bg-white dark:bg-slate-800 rounded-lg shadow-md hover:shadow-xl transition-shadow duration-300 flex flex-col group">
       <div onClick={onSelect} className="cursor-pointer flex-grow p-5">
-        <h3 className="text-lg font-bold text-slate-800 dark:text-white truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400">{recipe.name}</h3>
+        <h3 className="text-lg font-bold text-slate-800 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400">{recipe.name}</h3>
         <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">By: {recipe.author}</p>
         <p className="text-xs text-slate-400 mt-4">{recipe.ingredients.length} ingredients | {recipe.instructions.length} steps</p>
       </div>
