@@ -2,7 +2,7 @@
 
 
 function LoginPage() {
-  const googleLoginUrl = "https://localhost:7053/auth/google-login"; // Your backend URL
+  const googleLoginUrl = `${import.meta.env.VITE_API_BASE_URL}/auth/google-login`; // Your backend URL
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-gray-100 dark:bg-gray-900">
